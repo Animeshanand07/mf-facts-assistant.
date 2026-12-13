@@ -1,0 +1,7 @@
+# Everything for local work: the Streamlit app, re-downloading sources, and tests.
+-r requirements.txt
+streamlit>=1.40
+pypdf>=4.0
+beautifulsoup4>=4.12
+requests>=2.31
+pytest>=8.0

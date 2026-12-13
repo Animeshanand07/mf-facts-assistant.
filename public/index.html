@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MF Facts Assistant</title>
+<meta name="description" content="Facts-only answers about 4 HDFC Mutual Fund schemes, from official HDFC, SEBI and AMFI pages. No investment advice.">
+<style>
+  :root { --ink:#1b1f24; --muted:#5f6b7a; --line:#e3e7ec; --bg:#f6f7f9; --accent:#1f5fbf; --bot:#ffffff; --me:#e8f0fc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:720px; margin:0 auto; padding:24px 16px 120px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 16px; }
+  .note { background:#fff8e6; border:1px solid #f1dfae; border-radius:10px; padding:10px 14px; font-size:14px; margin-bottom:16px; }
+  .scope { font-size:14px; color:var(--muted); margin-bottom:16px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-size:14px; cursor:pointer; }
+  .chip:hover { border-color:var(--accent); color:var(--accent); }
+  .msg { border-radius:12px; padding:12px 14px; margin:10px 0; max-width:92%; white-space:pre-wrap; }
+  .me { background:var(--me); margin-left:auto; }
+  .bot { background:var(--bot); border:1px solid var(--line); }
+  .meta { font-size:13px; color:var(--muted); margin-top:8px; word-break:break-all; }
+  .meta a { color:var(--accent); }
+  form { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:12px 16px; }
+  .row { max-width:720px; margin:0 auto; display:flex; gap:8px; }
+  input { flex:1; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; }
+  button[type=submit] { font:inherit; background:var(--accent); color:#fff; border:0; border-radius:10px; padding:10px 16px; cursor:pointer; }
+  button[disabled] { opacity:.6; cursor:default; }
+  footer { font-size:12px; color:var(--muted); margin-top:28px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📘 MF Facts Assistant</h1>
+  <p class="sub">An independent project by Animesh Anand. Not affiliated with HDFC Mutual Fund.</p>
+  <div class="note"><b>Facts only. No investment advice.</b> Answers come only from official HDFC Mutual Fund, SEBI and AMFI pages, and every answer links its source.</div>
+  <div class="scope">Covers: HDFC Large Cap Fund, HDFC Flexi Cap Fund, HDFC Mid Cap Fund, HDFC ELSS Tax Saver. Expense ratios are for the Direct Plan. It won't give returns, advice, or handle personal details.</div>
+  <div class="chips" id="chips"></div>
+  <div id="log" aria-live="polite"></div>
+  <footer>Retrieval: BM25 over official pages · Answers: gpt-oss-120b on Groq · Your questions are not stored.</footer>
+</main>
+<form id="f">
+  <div class="row">
+    <input id="q" maxlength="500" autocomplete="off" placeholder="e.g. Minimum SIP for HDFC Mid Cap Fund?" aria-label="Your question">
+    <button type="submit" id="send">Ask</button>
+  </div>
+</form>
+<script>
+const EXAMPLES = [
+  "What is the exit load of HDFC Flexi Cap Fund?",
+  "What is the lock-in period of HDFC ELSS Tax Saver?",
+  "Who manages HDFC Large Cap Fund?",
+  "How do I download my capital gains statement?",
+  "Should I buy HDFC Mid Cap Fund now?"
+];
+const log = document.getElementById("log"), q = document.getElementById("q"), send = document.getElementById("send");
+const chips = document.getElementById("chips");
+EXAMPLES.forEach(t => { const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = t; b.onclick = () => ask(t); chips.appendChild(b); });
+
+function add(cls, text) {
+  const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text; log.appendChild(d);
+  d.scrollIntoView({behavior: "smooth", block: "end"}); return d;
+}
+async function ask(text) {
+  text = text.trim(); if (!text || send.disabled) return;
+  add("me", text); q.value = ""; send.disabled = true;
+  const pending = add("bot", "Looking it up…");
+  try {
+    const res = await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: text})});
+    const r = await res.json();
+    pending.textContent = r.answer || r.error || "Something went wrong.";
+    if (r.source || r.updated) {
+      const m = document.createElement("div"); m.className = "meta";
+      if (r.source) { m.append("Source: "); const a = document.createElement("a"); a.href = r.source; a.target = "_blank"; a.rel = "noopener"; a.textContent = r.source; m.append(a); }
+      if (r.updated) { m.append(document.createElement("br"), "Last updated from sources: " + r.updated); }
+      pending.appendChild(m);
+    }
+  } catch (e) { pending.textContent = "Couldn't reach the server. Please try again."; }
+  send.disabled = false; q.focus();
+}
+document.getElementById("f").onsubmit = e => { e.preventDefault(); ask(q.value); };
+</script>
+</body>
+</html>
